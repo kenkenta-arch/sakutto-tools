@@ -26,6 +26,8 @@
 .th.sel::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 0.85rem; line-height: 24px; }
 .th.b { opacity: .55; }
 .th:disabled { cursor: default; }
+.tools[hidden] { display: none; }
+.drop.busy { opacity: .5; pointer-events: none; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
 .tools button { margin: 8px 0 0; padding: 8px 12px; min-height: 40px; }
 .summary { margin: 12px 0 0; font-weight: 600; }
@@ -141,6 +143,9 @@ function addLink(bytes, name) {
 // 保存する前の確認の文と、ボタンの文字、見本の色を今の設定に合わせる
 function refresh() {
   const m = mode();
+  // 書き出し中は、設定を変えられないようにする（できたファイルと表示がずれないように）
+  document.querySelectorAll('input[name=mode], #range, #at, #file, #selAll, #selNone').forEach(el => { el.disabled = busy; });
+  $('drop').classList.toggle('busy', busy);
   $('pickBox').hidden = m !== 'pick'; $('atBox').hidden = m !== 'at'; $('selTools').hidden = m !== 'pick';
   if (!src) { $('summary').textContent = ''; $('run').disabled = true; $('run').textContent = '分割する'; return; }
   let text = '', label = '分割する', ok = true;
@@ -240,9 +245,9 @@ $('thumbs').addEventListener('click', e => {
 });
 $('selAll').onclick = () => { if (!src || busy) return; $('range').value = total ? `1-${total}` : ''; clearLinks(); refresh(); };
 $('selNone').onclick = () => { if (busy) return; $('range').value = ''; clearLinks(); refresh(); };
-$('range').addEventListener('input', () => { clearLinks(); refresh(); });
-$('at').addEventListener('input', () => { clearLinks(); refresh(); });
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { clearLinks(); refresh(); }));
+$('range').addEventListener('input', () => { if (busy) return; clearLinks(); refresh(); });
+$('at').addEventListener('input', () => { if (busy) return; clearLinks(); refresh(); });
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { if (busy) return; clearLinks(); refresh(); }));
 $('file').addEventListener('change', e => { load(e.target.files[0]); e.target.value = ''; });
 const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
