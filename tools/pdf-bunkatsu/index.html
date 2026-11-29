@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF分割・ページ抜き出し（無料・アップロード不要）｜必要なページだけ取り出す | サクッと便利ツール</title>
-<meta name="description" content="PDFから必要なページだけを抜き出したり、1ページずつに分割したり、指定したページで2つに分けたりできます。ファイルはサーバーに送信されず、ブラウザの中だけで処理するので安心。スマホでも使えます。登録不要・無料。">
+<meta name="description" content="PDFから必要なページだけを抜き出したり、1ページずつに分割したり、指定したページで2つに分けたりできます。ページの見本をタップして選ぶことも、「1-3, 5」のように番号で指定することもでき、保存する前に何ページを書き出すか確認できます。ファイルはサーバーに送信されず、ブラウザの中だけで処理。スマホでも使えます。登録不要・無料。">
 <link rel="stylesheet" href="../../style.css">
 <style>
 .drop { border: 2px dashed var(--border); border-radius: 14px; padding: 28px 16px; text-align: center; cursor: pointer; display: block; }
@@ -16,6 +16,22 @@
 .links a { display: block; background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; text-decoration: none; word-break: break-all; }
 #fileinfo { margin-top: 10px; font-weight: 600; }
 .warn { color: #c0392b; }
+@media (prefers-color-scheme: dark) { .warn { color: #ff7b6e; } }
+.thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; max-height: 560px; overflow-y: auto; padding: 2px; }
+@media (min-width: 560px) { .thumbs { grid-template-columns: repeat(4, 1fr); } }
+.th { margin: 0; padding: 4px; background: var(--card); color: var(--text); border: 2px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-weight: 600; font-size: 0.8rem; position: relative; min-height: 60px; }
+.th .pg { width: 100%; background: #fff; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 2px; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.th canvas { display: block; max-width: 100%; height: auto; }
+.th.sel { border-color: var(--accent); background: var(--accent-soft); }
+.th.sel::after { content: "✓"; position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 0.85rem; line-height: 24px; }
+.th.b { opacity: .55; }
+.th:disabled { cursor: default; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.tools button { margin: 8px 0 0; padding: 8px 12px; min-height: 40px; }
+.summary { margin: 12px 0 0; font-weight: 600; }
+.next { margin-top: 10px; }
+.related { padding-left: 1.2em; }
+.related li { margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -36,44 +52,64 @@
       <label><input type="radio" name="mode" value="at"> 指定したページの前後で、2つに分ける</label>
     </div>
     <div id="pickBox">
-      <label for="range">抜き出すページ（例：1-3, 5, 8-10）</label>
-      <input type="text" id="range" placeholder="例：1-3, 5" inputmode="numeric">
+      <label for="range">抜き出すページ（下の見本をタップしても選べます）</label>
+      <input type="text" id="range" placeholder="例：1-3, 5" inputmode="numeric" autocomplete="off">
     </div>
     <div id="atBox" hidden>
-      <label for="at">何ページ目までを1つ目にする？</label>
+      <label for="at">何ページ目までを1つ目にする？（見本をタップしても決められます）</label>
       <input type="number" id="at" min="1" value="1" inputmode="numeric">
     </div>
+    <div id="thumbWrap" hidden>
+      <div class="tools" id="selTools">
+        <button type="button" class="secondary" id="selAll">すべて選ぶ</button>
+        <button type="button" class="secondary" id="selNone">選択を外す</button>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <p class="lead" id="thumbNote"></p>
+    </div>
+    <p class="summary" id="summary"></p>
     <button id="run" disabled>分割する</button>
     <p class="lead" id="status"></p>
     <div class="links" id="links"></div>
+    <p class="next" id="next" hidden>👉 取り出したページを、ほかのPDFと1つにまとめるなら → <a href="../pdf-ketsugou/">PDF結合</a></p>
   </div>
 
   <div class="ad-slot"><!-- AD_SLOT --></div>
 
   <h2>使い方</h2>
-  <p>「PDFを選ぶ」でファイルを選び、分け方を選んで「分割する」を押します。できあがったPDFは、下に表示されるリンクからダウンロードできます。</p>
-  <p>ページの指定は「1-3」のようにハイフンでつなぐと範囲、「1, 5」のようにカンマで区切ると1ページずつ選べます。組み合わせて「1-3, 5, 8-10」のようにも書けます。書いた順番どおりにページが並びます。</p>
-  <p>資料の一部だけを送りたい、スキャンした書類を1枚ずつに分けたい、提出用のページだけを取り出したい、といったときに便利です。複数のPDFを1つにまとめたいときは<a href="../pdf-ketsugou/">PDF結合</a>を使ってください。</p>
+  <p>「PDFを選ぶ」でファイルを選ぶと、ページの見本が並びます。分け方を選んでから、残したいページの見本をタップするか、番号を入力します。ボタンの上に「3ページを書き出します（1, 2, 5ページ目）」のように出るので、確かめてから押してください。できあがったPDFは、下に出るリンクから保存できます。</p>
+  <p>番号で指定するときは「1-3」のようにハイフンでつなぐと範囲、「1, 5」のようにカンマで区切ると1ページずつ選べます。組み合わせて「1-3, 5, 8-10」とも書けます。入力した順番どおりにページが並ぶので、「5, 1-3」と書けば5ページ目を先頭にできます（見本をタップしたときは、ページ順に並べ直します）。</p>
+  <p>例：20ページの資料から表紙と最後のまとめだけを送りたいときは、「1, 20」と入れるか、1ページ目と20ページ目の見本をタップします。「2ページを書き出します」と出たのを確かめて保存すれば、2ページだけのPDFになります。</p>
 
   <h2>よくある質問</h2>
-  <p><strong>Q. PDFはどこかに送信されますか？</strong><br>いいえ。分割はすべてお使いのブラウザの中で行われます。契約書や個人情報が入った書類でも、インターネット上に送信されることはありません。</p>
-  <p><strong>Q. 分割すると画質は落ちますか？</strong><br>いいえ。ページをそのままコピーして新しいPDFを作るだけなので、文字や画像の画質は変わりません。</p>
+  <p><strong>Q. PDFはどこかに送信されますか？</strong><br>いいえ。見本の表示も分割も、すべてお使いのブラウザの中で行われます。契約書や個人情報が入った書類でも、インターネット上に送信されることはありません。</p>
+  <p><strong>Q. 分割すると画質は落ちますか？</strong><br>いいえ。ページをそのままコピーして新しいPDFを作るだけなので、文字や画像の画質は変わりません。見本は表示を軽くするために小さく描いていますが、保存されるPDFには影響しません。</p>
+  <p><strong>Q. 見本が表示されません</strong><br>古いブラウザや、とても大きなPDFでは見本が出ないことがあります。その場合でも、ページ番号を入力すれば分割できます。</p>
   <p><strong>Q. パスワード付きのPDFは使えますか？</strong><br>パスワードで保護されたPDFは分割できません。先にパスワードを解除してから使ってください。</p>
-  <p><strong>Q. 1ページずつに分けると、ダウンロードが大変では？</strong><br>ページごとにリンクが表示されるので、必要なページだけを選んで保存できます。ページ数が多いときは「選んだページだけ抜き出す」も使ってみてください。</p>
+
+  <h2>関連ツール</h2>
+  <ul class="related">
+    <li><a href="../pdf-ketsugou/">PDF結合</a>：複数のPDFを好きな順番で1つにまとめる</li>
+    <li><a href="../gazou-pdf/">画像をPDFに変換</a>：写真やスクショをPDFにする</li>
+    <li><a href="../gazou-asshuku/">画像圧縮・リサイズ</a>：写真を「1MB以下」などに小さくする</li>
+  </ul>
 </main>
 <footer><a href="../../">ほかのツールを見る</a> · <a href="../../credits.html">使用しているオープンソース</a> · <a href="../../privacy.html">プライバシーポリシー</a> · © サクッと便利ツール</footer>
 <script src="../../vendor/pdf-lib-1.17.1.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let src = null, srcName = '', total = 0, urls = [];
+let src = null, srcName = '', total = 0, urls = [], busy = false;
+let sel = new Set(); // 選んだページ（0始まり）
+let pdfjsDoc = null, loadId = 0, observer = null;
 const mb = b => b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const mode = () => document.querySelector('input[name=mode]:checked').value;
+const PDFJS = '../../vendor/pdfjs-4.10.38/';
 
 // "1-3, 5, 8-10" → [0,1,2,4,7,8,9]（0始まり）。おかしな指定は null とメッセージ
 function parseRange(text, max) {
   const t = text.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[〜～ー−–—]/g, '-').replace(/[、，]/g, ',');
-  if (!t.trim()) return { err: 'ページを入力してください。' };
+  if (!t.trim()) return { err: 'ページを選ぶか、番号を入力してください。' };
   const out = [];
   for (const part of t.split(',').map(s => s.trim()).filter(Boolean)) {
     const m = part.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
@@ -83,65 +119,160 @@ function parseRange(text, max) {
     const step = a <= b ? 1 : -1;
     for (let p = a; p !== b + step; p += step) out.push(p - 1);
   }
+  if (!out.length) return { err: 'ページを選ぶか、番号を入力してください。' };
   return { pages: out };
 }
-function clearLinks() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; $('links').innerHTML = ''; }
+// 選んだページ → "1-3, 5"
+function toRangeText(set) {
+  const a = [...set].sort((x, y) => x - y), parts = [];
+  for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; parts.push(i === j ? `${a[i] + 1}` : `${a[i] + 1}-${a[j] + 1}`); i = j; }
+  return parts.join(', ');
+}
+const rng = (a, b) => a === b ? `${a}ページ` : `${a}〜${b}ページ`;
+const listText = pages => { const t = pages.slice(0, 12).map(p => p + 1).join(', '); return pages.length > 12 ? t + ' …' : t; };
+
+function clearLinks() { urls.forEach(u => URL.revokeObjectURL(u)); urls = []; $('links').innerHTML = ''; $('next').hidden = true; }
 function addLink(bytes, name) {
   const u = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })); urls.push(u);
   const a = document.createElement('a'); a.href = u; a.download = name; a.textContent = `⬇ ${name}（${mb(bytes.length)}）`;
   $('links').appendChild(a);
 }
-async function load(file) {
-  clearLinks(); $('status').textContent = '';
-  if (!file) return;
+
+// 保存する前の確認の文と、ボタンの文字、見本の色を今の設定に合わせる
+function refresh() {
+  const m = mode();
+  $('pickBox').hidden = m !== 'pick'; $('atBox').hidden = m !== 'at'; $('selTools').hidden = m !== 'pick';
+  if (!src) { $('summary').textContent = ''; $('run').disabled = true; $('run').textContent = '分割する'; return; }
+  let text = '', label = '分割する', ok = true;
+  if (m === 'pick') {
+    const r = parseRange($('range').value, total);
+    if (r.err) { ok = false; text = r.err; }
+    else { text = `${r.pages.length}ページを書き出します（${listText(r.pages)}ページ目）`; label = `${r.pages.length}ページを書き出す`; }
+    sel = new Set(r.pages || []);
+  } else if (m === 'each') {
+    text = `${total}個のPDFに分けます（1ページずつ）`; label = `${total}個のPDFに分ける`;
+  } else {
+    const at = Math.floor(Number($('at').value));
+    if (!(at >= 1 && at < total)) { ok = false; text = total < 2 ? 'ページが1枚だけのPDFは分けられません。' : `1〜${total - 1}の数字を入れてください。`; }
+    else { text = `${rng(1, at)}と、${rng(at + 1, total)}の2つに分けます`; label = '2つに分ける'; }
+  }
+  $('summary').innerHTML = ok ? esc(text) : `<span class="warn">${esc(text)}</span>`;
+  $('run').textContent = label; $('run').disabled = busy || !ok;
+  const at = Math.floor(Number($('at').value));
+  document.querySelectorAll('.th').forEach(b => {
+    const i = Number(b.dataset.i);
+    b.classList.toggle('sel', m === 'pick' ? sel.has(i) : m === 'at' ? i < at : false);
+    b.classList.toggle('b', m === 'at' && i >= at);
+    b.disabled = busy || m === 'each';
+    b.setAttribute('aria-pressed', b.classList.contains('sel'));
+  });
+}
+
+// 見本（サムネイル）を作る。画面に入ったページだけ描く
+async function buildThumbs(bytes, id) {
+  $('thumbs').innerHTML = ''; $('thumbWrap').hidden = false; $('thumbNote').textContent = '';
+  $('thumbs').innerHTML = Array.from({ length: total }, (_, i) => `<button type="button" class="th" data-i="${i}" aria-label="${i + 1}ページ目"><div class="pg" style="aspect-ratio:1/1.414"></div>${i + 1}</button>`).join('');
+  refresh();
   try {
-    src = await PDFLib.PDFDocument.load(await file.arrayBuffer());
-    total = src.getPageCount(); srcName = file.name.replace(/\.pdf$/i, '') || 'document';
+    const pdfjs = await import(PDFJS + 'pdf.min.mjs');
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL(PDFJS + 'pdf.worker.min.mjs', location.href).href;
+    const doc = await pdfjs.getDocument({ data: bytes, isEvalSupported: false, cMapUrl: new URL(PDFJS + 'cmaps/', location.href).href, cMapPacked: true }).promise;
+    if (id !== loadId) { doc.destroy(); return; }
+    pdfjsDoc = doc;
+    const draw = async el => {
+      const i = Number(el.dataset.i); if (el.dataset.done || id !== loadId) return; el.dataset.done = '1';
+      try {
+        const page = await doc.getPage(i + 1), v1 = page.getViewport({ scale: 1 });
+        const scale = Math.min(2, 220 / Math.max(v1.width, v1.height)), vp = page.getViewport({ scale });
+        const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+        await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+        if (id !== loadId) return;
+        const box = el.querySelector('.pg'); box.style.aspectRatio = `${vp.width}/${vp.height}`; box.replaceChildren(c);
+        page.cleanup();
+      } catch (e) { el.querySelector('.pg').textContent = '—'; }
+    };
+    observer && observer.disconnect();
+    observer = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) draw(e.target); }), { root: $('thumbs'), rootMargin: '200px' });
+    document.querySelectorAll('.th').forEach(el => observer.observe(el));
+  } catch (e) {
+    if (id === loadId) $('thumbNote').textContent = 'この端末では見本を表示できませんでした。ページ番号を入力すれば分割できます。';
+  }
+}
+
+async function load(file) {
+  if (busy || !file) return;
+  const id = ++loadId;
+  clearLinks(); $('status').textContent = ''; $('range').value = ''; sel = new Set();
+  observer && observer.disconnect(); if (pdfjsDoc) { pdfjsDoc.destroy(); pdfjsDoc = null; }
+  $('thumbWrap').hidden = true; $('thumbs').innerHTML = '';
+  try {
+    const buf = await file.arrayBuffer();
+    const doc = await PDFLib.PDFDocument.load(buf);
+    if (id !== loadId) return;
+    src = doc; total = src.getPageCount(); srcName = file.name.replace(/\.pdf$/i, '') || 'document';
     $('fileinfo').innerHTML = `${esc(file.name)}（${total}ページ・${mb(file.size)}）`;
     $('at').max = Math.max(1, total - 1); if (Number($('at').value) >= total) $('at').value = Math.max(1, total - 1);
-    $('run').disabled = false;
+    buildThumbs(new Uint8Array(buf.slice(0)), id);
   } catch (e) {
-    src = null; total = 0; $('run').disabled = true;
+    if (id !== loadId) return;
+    src = null; total = 0;
     $('fileinfo').innerHTML = `<span class="warn">${/encrypt/i.test(String(e)) ? 'パスワード付きのPDFのため使えません。' : 'このPDFは読み込めませんでした。'}</span>`;
   }
+  refresh();
 }
 async function make(indices) {
   const out = await PDFLib.PDFDocument.create();
   (await out.copyPages(src, indices)).forEach(p => out.addPage(p));
   return out.save();
 }
-function showMode() { $('pickBox').hidden = mode() !== 'pick'; $('atBox').hidden = mode() !== 'at'; }
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', showMode));
+
+$('thumbs').addEventListener('click', e => {
+  const b = e.target.closest('.th'); if (!b || b.disabled || busy) return;
+  const i = Number(b.dataset.i);
+  if (mode() === 'pick') {
+    const r = parseRange($('range').value, total); sel = new Set(r.pages || []);
+    sel.has(i) ? sel.delete(i) : sel.add(i);
+    $('range').value = toRangeText(sel);
+  } else if (mode() === 'at') {
+    $('at').value = Math.min(Math.max(1, i + 1), Math.max(1, total - 1));
+  }
+  clearLinks(); refresh();
+});
+$('selAll').onclick = () => { if (!src || busy) return; $('range').value = total ? `1-${total}` : ''; clearLinks(); refresh(); };
+$('selNone').onclick = () => { if (busy) return; $('range').value = ''; clearLinks(); refresh(); };
+$('range').addEventListener('input', () => { clearLinks(); refresh(); });
+$('at').addEventListener('input', () => { clearLinks(); refresh(); });
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { clearLinks(); refresh(); }));
 $('file').addEventListener('change', e => { load(e.target.files[0]); e.target.value = ''; });
 const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => load(e.dataTransfer.files[0]));
 $('run').onclick = async () => {
-  if (!src) return;
-  clearLinks(); $('run').disabled = true; $('status').textContent = '分割中…';
+  if (!src || busy) return;
+  clearLinks(); busy = true; refresh(); $('status').textContent = '分割中…';
+  let msg = null;
   try {
     if (mode() === 'pick') {
       const r = parseRange($('range').value, total);
-      if (r.err) { $('status').innerHTML = `<span class="warn">${r.err}</span>`; $('run').disabled = false; return; }
-      addLink(await make(r.pages), `${srcName}_抜き出し.pdf`);
-      $('status').textContent = `完成：${r.pages.length}ページのPDF`;
+      if (!r.err) { addLink(await make(r.pages), `${srcName}_抜き出し.pdf`); msg = `完成：${r.pages.length}ページのPDF`; }
     } else if (mode() === 'each') {
       for (let i = 0; i < total; i++) addLink(await make([i]), `${srcName}_p${String(i + 1).padStart(String(total).length, '0')}.pdf`);
-      $('status').textContent = `完成：${total}個のPDF（必要なものだけ保存してください）`;
+      msg = `完成：${total}個のPDF（必要なものだけ保存してください）`;
     } else {
       const at = Math.floor(Number($('at').value));
-      if (!(at >= 1 && at < total)) { $('status').innerHTML = `<span class="warn">1〜${total - 1}の数字を入れてください（ページが1枚だけのPDFは分けられません）。</span>`; $('run').disabled = false; return; }
-      addLink(await make([...Array(at).keys()]), `${srcName}_1-${at}.pdf`);
-      addLink(await make([...Array(total - at).keys()].map(i => i + at)), `${srcName}_${at + 1}-${total}.pdf`);
-      $('status').textContent = `完成：1〜${at}ページと、${at + 1}〜${total}ページの2つ`;
+      if (at >= 1 && at < total) {
+        addLink(await make([...Array(at).keys()]), `${srcName}_1-${at}.pdf`);
+        addLink(await make([...Array(total - at).keys()].map(i => i + at)), `${srcName}_${at + 1}-${total}.pdf`);
+        msg = `完成：${rng(1, at)}と、${rng(at + 1, total)}の2つ`;
+      }
     }
-  } catch (e) {
-    $('status').innerHTML = '<span class="warn">分割に失敗しました。別のPDFで試してください。</span>';
-  }
-  $('run').disabled = false;
+  } catch (e) { msg = null; }
+  busy = false; refresh();
+  if (msg) { $('status').textContent = msg + '。下のリンクから保存してください。'; $('next').hidden = false; }
+  else $('status').innerHTML = '<span class="warn">分割に失敗しました。別のPDFで試してください。</span>';
 };
-showMode();
+refresh();
 </script>
 </body>
 </html>
