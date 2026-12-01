@@ -6,6 +6,12 @@
 <title>ガチャ確率計算機｜〇連で当たる確率・必要な回数と金額がわかる | サクッと便利ツール</title>
 <meta name="description" content="排出率と回数を入れるだけで、ガチャで1回以上当たる確率を計算。50%・90%・99%で当てるのに必要な回数と金額、天井までの費用もわかります。">
 <link rel="stylesheet" href="../../style.css">
+<style>
+.result .num { overflow-wrap: anywhere; }
+.result .num small { font-size: 0.6em; }
+.result .num:has(small) { white-space: nowrap; }
+#ceilNote { overflow-wrap: anywhere; }
+</style>
 </head>
 <body>
 <header><a class="logo" href="../../">🧰 サクッと便利ツール</a></header>
@@ -40,7 +46,7 @@
   <div class="ad-slot"><!-- AD_SLOT --></div>
 
   <h2>計算のしかた</h2>
-  <p>排出率が p のガチャを n 回引いて、1回以上当たる確率は「1 −（外れる確率）の n 乗」で計算します。例えば排出率0.7%のガチャを100回引くと、1 − 0.993<sup>100</sup> ≒ 約50.4% になります。</p>
+  <p>排出率が p のガチャを n 回引いて、1回以上当たる確率は「1 −（外れる確率）の n 乗」で計算します。例えば排出率0.7%のガチャを100回引くと、1 − 0.993<sup>100</sup> ≒ 約50.5% になります。</p>
   <p>「排出率0.7%なら、143回引けば必ず当たる」と思われがちですが、実際は143回引いても当たる確率は約63%です。確率は回数を増やすほど100%に近づきますが、天井がない限り100%にはなりません。そのため、とても高い確率は「100%」ではなく「99.99%以上」と表示します。</p>
 
   <h2>よくある質問</h2>
@@ -67,17 +73,20 @@ function calc() {
   const price = Number($('price').value);
   const ceil = Math.floor(Number($('ceiling').value)) || 0;
   // 入力がおかしいときは、前の答えを残さずに消して案内する
-  const err = !(p > 0 && p <= 1) ? '当たる確率は0より大きく、100以下の数で入れてください（例：0.7）。' : !(n >= 1) ? '引く回数は1以上で入れてください。' : '';
+  const nRaw = Number($('pulls').value);
+  const err = !(p >= 0.00001 && p <= 1) ? '当たる確率は0.001〜100の数で入れてください（例：0.7）。' : !(nRaw >= 1) ? '引く回数は1以上で入れてください。' : !Number.isInteger(nRaw) ? '引く回数は整数で入れてください。' : nRaw > 1e9 ? '引く回数は10億回までにしてください。' : '';
   if (err) { ['pAtLeast', 'pZero', 'expect', 'cost'].forEach(id => { $(id).textContent = '-'; }); $('need').innerHTML = ''; $('ceilNote').textContent = err; return; }
   const reachedCeil = ceil > 0 && n >= ceil, sure = reachedCeil || p >= 1;
   const zero = sure ? 0 : Math.pow(1 - p, n); // 1回も当たらない確率（小さい値も正しく出すため、直接計算する）
-  $('pAtLeast').textContent = pct(1 - zero, sure);
-  $('pZero').textContent = pct(zero, sure);
+  // 「以上」「未満」は小さい文字にして、スマホでも数字と1行に収める
+  const html = t => t.replace(/(以上|未満)$/, '<small>$1</small>');
+  $('pAtLeast').innerHTML = html(pct(1 - zero, sure));
+  $('pZero').innerHTML = html(pct(zero, sure));
   $('expect').textContent = n * p < 0.01 ? '0.01回未満' : (n * p).toFixed(2) + '回';
   $('cost').textContent = price > 0 ? yen(n * price) : '-';
   const box = $('need'); box.innerHTML = '';
   [0.5, 0.9, 0.99].forEach(q => {
-    let k = p >= 1 ? 1 : Math.ceil(Math.log(1 - q) / Math.log(1 - p));
+    let k = p >= 1 ? 1 : Math.ceil(Math.log(1 - q) / Math.log1p(-p));
     let capped = false;
     if (ceil > 0 && k > ceil) { k = ceil; capped = true; }
     const d = document.createElement('div');
