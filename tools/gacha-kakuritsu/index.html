@@ -41,7 +41,7 @@
 
   <h2>計算のしかた</h2>
   <p>排出率が p のガチャを n 回引いて、1回以上当たる確率は「1 −（外れる確率）の n 乗」で計算します。例えば排出率0.7%のガチャを100回引くと、1 − 0.993<sup>100</sup> ≒ 約50.4% になります。</p>
-  <p>「排出率0.7%なら、143回引けば必ず当たる」と思われがちですが、実際は143回引いても当たる確率は約63%です。確率は回数を増やすほど100%に近づきますが、天井がない限り100%にはなりません。</p>
+  <p>「排出率0.7%なら、143回引けば必ず当たる」と思われがちですが、実際は143回引いても当たる確率は約63%です。確率は回数を増やすほど100%に近づきますが、天井がない限り100%にはなりません。そのため、とても高い確率は「100%」ではなく「99.99%以上」と表示します。</p>
 
   <h2>よくある質問</h2>
   <p><strong>Q. 10連でも計算できますか？</strong><br>はい。10連を5回なら「50回」と入力してください。10連の最後の1枠が確定枠になっているガチャの場合は、実際の確率は少し高くなります。</p>
@@ -52,19 +52,28 @@
 <footer><a href="../../">ほかのツールを見る</a> · <a href="../../privacy.html">プライバシーポリシー</a> · © サクッと便利ツール</footer>
 <script>
 const $ = id => document.getElementById(id);
-const pct = v => (v * 100 >= 99.995 && v < 1 ? '99.99' : (v * 100).toFixed(2).replace(/\.?0+$/, '')) + '%';
+// 確率の表示。sure=true は「必ず当たる（天井・100%）」ときだけ。そうでなければ100%・0%とは言い切らない
+const pct = (v, sure) => {
+  if (sure) return v >= 1 ? '100%' : '0%';
+  const x = v * 100;
+  if (x >= 99.995) return '99.99%以上';
+  if (x < 0.005) return '0.01%未満';
+  return x.toFixed(2).replace(/\.?0+$/, '') + '%';
+};
 const yen = v => Math.round(v).toLocaleString() + '円';
 function calc() {
   const p = Number($('rate').value) / 100;
   const n = Math.floor(Number($('pulls').value));
   const price = Number($('price').value);
   const ceil = Math.floor(Number($('ceiling').value)) || 0;
-  if (!(p > 0 && p <= 1) || !(n >= 1)) return;
-  const reachedCeil = ceil > 0 && n >= ceil;
-  const pAt = reachedCeil ? 1 : 1 - Math.pow(1 - p, n);
-  $('pAtLeast').textContent = pct(pAt);
-  $('pZero').textContent = pct(1 - pAt);
-  $('expect').textContent = (n * p).toFixed(2) + '回';
+  // 入力がおかしいときは、前の答えを残さずに消して案内する
+  const err = !(p > 0 && p <= 1) ? '当たる確率は0より大きく、100以下の数で入れてください（例：0.7）。' : !(n >= 1) ? '引く回数は1以上で入れてください。' : '';
+  if (err) { ['pAtLeast', 'pZero', 'expect', 'cost'].forEach(id => { $(id).textContent = '-'; }); $('need').innerHTML = ''; $('ceilNote').textContent = err; return; }
+  const reachedCeil = ceil > 0 && n >= ceil, sure = reachedCeil || p >= 1;
+  const zero = sure ? 0 : Math.pow(1 - p, n); // 1回も当たらない確率（小さい値も正しく出すため、直接計算する）
+  $('pAtLeast').textContent = pct(1 - zero, sure);
+  $('pZero').textContent = pct(zero, sure);
+  $('expect').textContent = n * p < 0.01 ? '0.01回未満' : (n * p).toFixed(2) + '回';
   $('cost').textContent = price > 0 ? yen(n * price) : '-';
   const box = $('need'); box.innerHTML = '';
   [0.5, 0.9, 0.99].forEach(q => {
@@ -75,7 +84,7 @@ function calc() {
     d.innerHTML = `<span class="num">${k.toLocaleString()}回</span><span class="lbl">${q * 100}%で当てる${capped ? '（天井）' : ''}${price > 0 ? '・' + yen(k * price) : ''}</span>`;
     box.appendChild(d);
   });
-  $('ceilNote').textContent = ceil > 0 ? `天井（${ceil.toLocaleString()}回）までの金額：${price > 0 ? yen(ceil * price) : '-'}。天井の前に当たる確率は ${pct(1 - Math.pow(1 - p, ceil - 1))} です。` : '';
+  $('ceilNote').textContent = ceil > 0 ? `天井（${ceil.toLocaleString()}回）までの金額：${price > 0 ? yen(ceil * price) : '-'}。天井の前に当たる確率は ${pct(1 - Math.pow(1 - p, ceil - 1), p >= 1 || ceil <= 1)} です。` : '';
 }
 document.querySelectorAll('input').forEach(e => e.addEventListener('input', calc));
 calc();
