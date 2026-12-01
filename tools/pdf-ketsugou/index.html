@@ -4,19 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PDF結合（無料・アップロード不要）｜複数のPDFを1つにまとめる | サクッと便利ツール</title>
-<meta name="description" content="複数のPDFを順番を決めて1つに結合。ファイルはサーバーに送信されず、ブラウザの中だけで処理するので安心。スマホでも使えます。登録不要・無料。">
+<meta name="description" content="複数のPDFを好きな順番で1つにまとめます。ファイルごとに1ページ目の見本・名前・ページ数を表示し、保存する前に「1〜3ページ目は見積書」のように、できあがりの並びを確認できます。ファイルはサーバーに送信されず、ブラウザの中だけで処理。スマホでも使えます。登録不要・無料。">
 <link rel="stylesheet" href="../../style.css">
 <style>
 .drop { border: 2px dashed var(--border); border-radius: 14px; padding: 28px 16px; text-align: center; cursor: pointer; display: block; }
 .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.drop.busy { opacity: .5; pointer-events: none; }
 .items { display: grid; gap: 8px; margin-top: 16px; }
-.item { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; background: var(--accent-soft); border-radius: 10px; padding: 10px; }
-.item .no { font-weight: 700; color: var(--accent); text-align: center; }
-.item .name { font-size: 0.9rem; word-break: break-all; }
+.item { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: center; background: var(--accent-soft); border-radius: 10px; padding: 10px; }
+.item .pg { width: 56px; height: 72px; background: #fff; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0,0,0,.15); display: flex; align-items: center; justify-content: center; overflow: hidden; font-weight: 700; color: #2f6fde; font-size: 1.1rem; }
+.item .pg canvas { display: block; max-width: 100%; max-height: 100%; }
+.item .name { font-size: 0.9rem; word-break: break-all; font-weight: 600; }
 .item .meta { font-size: 0.8rem; color: var(--muted); }
-.item .ops { display: flex; gap: 4px; }
-.item .ops button { margin: 0; padding: 6px 10px; background: var(--card); color: var(--text); border: 1px solid var(--border); }
+.item .ops { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.item .ops button { margin: 0; padding: 0; min-height: 44px; background: var(--card); color: var(--text); border: 1px solid var(--border); font-size: 0.9rem; }
+.item .ops button:disabled { opacity: .35; cursor: default; }
+.warn { color: #c0392b; }
+@media (prefers-color-scheme: dark) { .warn { color: #ff7b6e; } }
+.plan { margin: 14px 0 0; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 0.9rem; }
+.plan ol { margin: 4px 0 0; padding-left: 1.4em; }
+.plan li { word-break: break-all; }
 #status { margin-top: 12px; }
+.next { margin-top: 10px; }
+.related { padding-left: 1.2em; }
+.related li { margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -28,60 +39,118 @@
   <div class="card">
     <label class="drop" id="drop" for="file">📄 ここをタップしてPDFを選ぶ<br><span class="lead">（複数選択OK・あとから追加もできます）</span></label>
     <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+    <p class="lead" id="addNote"></p>
     <div class="items" id="items"></div>
+    <div class="plan" id="plan" hidden></div>
     <label for="outname">保存するファイル名</label>
     <input type="text" id="outname" value="merged.pdf">
     <button id="merge" disabled>結合してダウンロード</button>
     <button id="clear" class="secondary">すべて取り消す</button>
     <p class="lead" id="status"></p>
+    <p class="next" id="next" hidden>👉 まとめたPDFから、いらないページを外したいときは → <a href="../pdf-bunkatsu/">PDF分割・ページ抜き出し</a></p>
   </div>
 
   <div class="ad-slot"><!-- AD_SLOT --></div>
 
   <h2>使い方</h2>
-  <p>「PDFを選ぶ」を押して、まとめたいPDFを選びます。↑↓ボタンで順番を入れ替え、「結合してダウンロード」を押すと、1つのPDFとして保存されます。</p>
-  <p>見積書と請求書をまとめて送りたい、スキャンした書類を1つにしたい、申請書類を「1ファイルで提出」と指定された、といったときに便利です。</p>
+  <p>「PDFを選ぶ」を押して、まとめたいPDFを選びます。ファイルごとに1ページ目の見本・名前・ページ数が並ぶので、「上へ」「下へ」で順番を入れ替えます。下に「できあがるPDF」として、何ページ目にどのファイルが入るかが出るので、確かめてから「結合してダウンロード」を押してください。</p>
+  <p>例：見積書（2ページ）と請求書（1ページ）と納品書（1ページ）を1つにして送るときは、3つを選んで順番をそろえると、「1〜2ページ目：見積書、3ページ目：請求書、4ページ目：納品書」と表示されます。そのまま保存すれば、4ページのPDFになります。</p>
+  <p>申請書類を「1ファイルで提出」と指定されたときや、スキャンした書類を1つにまとめたいときにも便利です。写真やスクショをPDFにしたいときは、先に<a href="../gazou-pdf/">画像をPDFに変換</a>を使ってから、ここでまとめてください。</p>
 
   <h2>よくある質問</h2>
-  <p><strong>Q. PDFはどこかに送信されますか？</strong><br>いいえ。結合はすべてお使いのブラウザの中で行われます。契約書や個人情報が入った書類でも、インターネット上に送信されることはありません。</p>
-  <p><strong>Q. パスワード付きのPDFも結合できますか？</strong><br>パスワードで保護されたPDFは結合できません。先にパスワードを解除してから使ってください。</p>
+  <p><strong>Q. PDFはどこかに送信されますか？</strong><br>いいえ。見本の表示も結合も、すべてお使いのブラウザの中で行われます。契約書や個人情報が入った書類でも、インターネット上に送信されることはありません。</p>
+  <p><strong>Q. 同じPDFを2回入れるとどうなりますか？</strong><br>2回分のページがそのまま入ります。間違えて同じファイルを選んだときは、名前の横の「✕ 外す」で取り除いてください。</p>
+  <p><strong>Q. パスワード付きのPDFも結合できますか？</strong><br>パスワードで保護されたPDFは結合できません。一覧に「⚠️」が出て、結合からは外されます。先にパスワードを解除してから使ってください。</p>
   <p><strong>Q. 何ファイルまで結合できますか？</strong><br>上限は決めていませんが、端末のメモリを使って処理するため、合計で数百MBを超えるような大きなファイルはスマホでは失敗することがあります。</p>
-  <p><strong>Q. 結合すると画質は落ちますか？</strong><br>いいえ。ページをそのままコピーしてまとめるだけなので、文字や画像の画質は変わりません。</p>
+  <p><strong>Q. 結合すると画質は落ちますか？</strong><br>いいえ。ページをそのままコピーしてまとめるだけなので、文字や画像の画質は変わりません。見本は表示を軽くするために小さく描いています。</p>
+
+  <h2>関連ツール</h2>
+  <ul class="related">
+    <li><a href="../pdf-bunkatsu/">PDF分割・ページ抜き出し</a>：PDFから必要なページだけを取り出す</li>
+    <li><a href="../gazou-pdf/">画像をPDFに変換</a>：写真やスクショをPDFにしてから、ここでまとめる</li>
+    <li><a href="../gazou-asshuku/">画像圧縮・リサイズ</a>：写真を「1MB以下」などに小さくする</li>
+  </ul>
 </main>
 <footer><a href="../../">ほかのツールを見る</a> · <a href="../../credits.html">使用しているオープンソース</a> · <a href="../../privacy.html">プライバシーポリシー</a> · © サクッと便利ツール</footer>
 <script src="../../vendor/pdf-lib-1.17.1.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let list = []; // {file, pages}
+let list = []; // {id, file, pages, thumb, error}
+let busy = false, nextId = 1, pdfjs = null;
 const mb = b => b >= 1048576 ? (b / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(b / 1024)) + 'KB';
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PDFJS = '../../vendor/pdfjs-4.10.38/';
+const rng = (a, b) => a === b ? `${a}ページ目` : `${a}〜${b}ページ目`;
 
 function render() {
-  $('items').innerHTML = list.map((x, i) => `<div class="item"><div class="no">${i + 1}</div><div><div class="name">${esc(x.file.name)}</div><div class="meta">${x.error ? '⚠️ ' + x.error : x.pages + 'ページ・' + mb(x.file.size)}</div></div><div class="ops"><button data-a="up" data-i="${i}" aria-label="上へ">↑</button><button data-a="down" data-i="${i}" aria-label="下へ">↓</button><button data-a="del" data-i="${i}" aria-label="削除">✕</button></div></div>`).join('');
+  const n = list.length;
+  $('items').innerHTML = list.map((x, i) => `<div class="item"><div class="pg" data-id="${x.id}">${x.thumb ? '' : (i + 1)}</div><div><div class="name">${i + 1}. ${esc(x.file.name)}</div><div class="meta">${x.error ? `<span class="warn">⚠️ ${x.error}（結合には入りません）</span>` : x.pages + 'ページ・' + mb(x.file.size)}</div></div><div class="ops"><button data-a="up" data-i="${i}" ${i === 0 || busy ? 'disabled' : ''}>↑ 上へ</button><button data-a="down" data-i="${i}" ${i === n - 1 || busy ? 'disabled' : ''}>↓ 下へ</button><button data-a="del" data-i="${i}" ${busy ? 'disabled' : ''}>✕ 外す</button></div></div>`).join('');
+  // 作っておいた見本の絵を、並べ替えたあとの場所に戻す
+  list.forEach(x => { if (x.thumb) { const box = document.querySelector(`.pg[data-id="${x.id}"]`); box && box.replaceChildren(x.thumb); } });
   const ok = list.filter(x => !x.error);
-  $('merge').disabled = ok.length < 1;
-  $('status').textContent = ok.length ? `合計 ${ok.reduce((s, x) => s + x.pages, 0)} ページ` : '';
+  let p = 1;
+  const rows = ok.map(x => { const r = `<li>${rng(p, p + x.pages - 1)}：${esc(x.file.name)}</li>`; p += x.pages; return r; });
+  $('plan').hidden = ok.length < 1;
+  $('plan').innerHTML = ok.length ? `<strong>できあがるPDF（全${p - 1}ページ）</strong><ol>${rows.join('')}</ol>` : '';
+  $('merge').disabled = busy || ok.length < 1;
+  $('merge').textContent = ok.length ? `${ok.length}つを結合してダウンロード` : '結合してダウンロード';
+  $('clear').disabled = busy; $('file').disabled = busy; $('outname').disabled = busy;
+  $('drop').classList.toggle('busy', busy);
+  if (!busy) $('status').textContent = ok.length === 1 ? '1つだけでも保存できますが、まとめるにはPDFを追加してください。' : '';
 }
+
+async function loadPdfjs() {
+  if (pdfjs !== null) return pdfjs;
+  try { pdfjs = await import(PDFJS + 'pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc = new URL(PDFJS + 'pdf.worker.min.mjs', location.href).href; }
+  catch (e) { pdfjs = false; }
+  return pdfjs;
+}
+// 1ページ目の見本を描く（できなくても結合には影響しない）
+async function makeThumb(x, bytes) {
+  const lib = await loadPdfjs(); if (!lib) return;
+  let doc;
+  try {
+    doc = await lib.getDocument({ data: bytes, isEvalSupported: false, cMapUrl: new URL(PDFJS + 'cmaps/', location.href).href, cMapPacked: true }).promise;
+    const page = await doc.getPage(1), v1 = page.getViewport({ scale: 1 });
+    const vp = page.getViewport({ scale: Math.min(2, 144 / Math.max(v1.width, v1.height)) });
+    const c = document.createElement('canvas'); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    x.thumb = c;
+    const box = document.querySelector(`.pg[data-id="${x.id}"]`); box && box.replaceChildren(c);
+  } catch (e) { /* 見本なしで続ける */ }
+  finally { doc && doc.destroy(); }
+}
+
 async function add(files) {
+  if (busy || !files.length) return;
+  busy = true; render();
+  const skipped = [], thumbs = [];
+  let k = 0;
   for (const file of files) {
-    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') continue;
-    const item = { file, pages: 0 };
+    $('status').textContent = `読み込み中…（${++k}/${files.length}）`;
+    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') { skipped.push(file.name); continue; }
+    const item = { id: nextId++, file, pages: 0 };
     try {
-      const doc = await PDFLib.PDFDocument.load(await file.arrayBuffer());
+      const buf = await file.arrayBuffer();
+      const doc = await PDFLib.PDFDocument.load(buf);
       item.pages = doc.getPageCount();
+      thumbs.push([item, new Uint8Array(buf.slice(0))]);
     } catch (e) {
       item.error = /encrypt/i.test(String(e)) ? 'パスワード付きのため結合できません' : 'このPDFは読み込めませんでした';
     }
     list.push(item);
   }
-  render();
+  busy = false; render();
+  $('addNote').innerHTML = skipped.length ? `<span class="warn">PDFではないため追加しませんでした：${esc(skipped.join('、'))}</span>${skipped.some(n => /\.(jpe?g|png|webp|heic)$/i.test(n)) ? '（写真は<a href="../gazou-pdf/">画像をPDFに変換</a>で先にPDFにできます）' : ''}` : '';
+  for (const [item, bytes] of thumbs) await makeThumb(item, bytes);
 }
 $('items').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
+  const b = e.target.closest('button'); if (!b || b.disabled || busy) return;
   const i = Number(b.dataset.i);
   if (b.dataset.a === 'up' && i > 0) [list[i - 1], list[i]] = [list[i], list[i - 1]];
   if (b.dataset.a === 'down' && i < list.length - 1) [list[i + 1], list[i]] = [list[i], list[i + 1]];
   if (b.dataset.a === 'del') list.splice(i, 1);
+  $('next').hidden = true;
   render();
 });
 $('file').addEventListener('change', e => { add([...e.target.files]); e.target.value = ''; });
@@ -89,9 +158,11 @@ const drop = $('drop');
 ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => add([...e.dataTransfer.files]));
-$('clear').onclick = () => { list = []; render(); };
+$('clear').onclick = () => { if (busy) return; list = []; $('addNote').textContent = ''; $('next').hidden = true; render(); };
 $('merge').onclick = async () => {
-  $('merge').disabled = true; $('status').textContent = '結合中…';
+  if (busy) return;
+  busy = true; render(); $('status').textContent = '結合中…'; $('next').hidden = true;
+  let msg = null;
   try {
     const out = await PDFLib.PDFDocument.create();
     for (const x of list.filter(x => !x.error)) {
@@ -103,12 +174,14 @@ $('merge').onclick = async () => {
     const blob = new Blob([bytes], { type: 'application/pdf' });
     let name = $('outname').value.trim() || 'merged.pdf';
     if (!/\.pdf$/i.test(name)) name += '.pdf';
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-    $('status').textContent = `完成：${out.getPageCount()}ページ・${mb(blob.size)}`;
-  } catch (e) {
-    $('status').textContent = '結合に失敗しました。ファイルを減らすか、別のPDFで試してください。';
-  }
-  $('merge').disabled = false;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    msg = `完成：${out.getPageCount()}ページ・${mb(blob.size)}`;
+  } catch (e) { msg = null; }
+  busy = false; render();
+  if (msg) { $('status').textContent = msg; $('next').hidden = false; }
+  else $('status').innerHTML = '<span class="warn">結合に失敗しました。ファイルを減らすか、別のPDFで試してください。</span>';
 };
 render();
 </script>
