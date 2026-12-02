@@ -7,12 +7,17 @@
 <meta name="description" content="契約中のサブスクの月額を入れるだけで、毎月・1年・10年の合計金額を計算。使っていないサブスクを解約すると、いくら節約できるかもわかります。">
 <link rel="stylesheet" href="../../style.css">
 <style>
+.result .num { overflow-wrap: anywhere; }
+.related { padding-left: 1.2em; }
+.related li { margin: 6px 0; }
+#note { color: #b3261e; font-weight: 600; }
+@media (prefers-color-scheme: dark) { #note { color: #ff8a80; } }
 .subs { display: grid; gap: 8px; margin-top: 12px; }
 .sub { display: grid; grid-template-columns: auto 1fr 88px auto; gap: 6px; align-items: center; }
 .sub input[type=text] { min-width: 0; }
-.sub input[type=checkbox] { width: 20px; height: 20px; }
+.sub input[type=checkbox] { width: 28px; height: 28px; margin: 0; }
 .sub input { padding: 8px; }
-.sub .del { margin: 0; padding: 6px 10px; background: var(--card); color: var(--muted); border: 1px solid var(--border); }
+.sub .del { margin: 0; padding: 0; min-width: 44px; min-height: 44px; background: var(--card); color: var(--muted); border: 1px solid var(--border); }
 .sub.off input[type=text] { text-decoration: line-through; color: var(--muted); }
 .cycle { font-size: 0.8rem; color: var(--muted); }
 .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -32,12 +37,14 @@
     <button class="secondary" id="add">＋ 自由に追加</button>
     <p class="lead" style="margin-top:12px">☑ のチェックを外すと「解約した場合」として計算します。年払いのものは12で割った金額を入れてください。</p>
 
+    <p id="note"></p>
     <div class="result">
       <div><span class="num" id="m">-</span><span class="lbl">毎月の合計</span></div>
       <div><span class="num" id="y">-</span><span class="lbl">1年の合計</span></div>
       <div><span class="num" id="y10">-</span><span class="lbl">10年の合計</span></div>
       <div><span class="num" id="save">-</span><span class="lbl">解約で浮くお金（1年）</span></div>
     </div>
+    <p>👉 解約して浮いたお金を毎月積み立てると何年でいくらになるかは → <a href="../tsumitate/">積立シミュレーター</a></p>
   </div>
 
   <div class="ad-slot"><!-- AD_SLOT --></div>
@@ -55,6 +62,12 @@
   <h2>よくある質問</h2>
   <p><strong>Q. 入力したサービスや金額はどこかに送信されますか？</strong><br>いいえ。計算はお使いの端末の中だけで行われ、入力内容はこの端末のブラウザにだけ保存されます。</p>
   <p><strong>Q. 保存した内容を消したいです。</strong><br>各行の「✕」で削除できます。すべて消すと、保存された内容もなくなります。</p>
+  <h2>関連ツール</h2>
+  <ul class="related">
+    <li><a href="../tsumitate/">積立シミュレーター</a>：浮いたお金を積み立てたら、将来いくらになるか</li>
+    <li><a href="../warikan/">割り勘計算</a>：家族や友だちとサブスク代を分ける</li>
+    <li><a href="../date-calc/">日付計算</a>：無料期間の終わりや、次の更新日まであと何日か数える</li>
+  </ul>
 </main>
 <footer><a href="../../">ほかのツールを見る</a> · <a href="../../privacy.html">プライバシーポリシー</a> · © サクッと便利ツール</footer>
 <script>
@@ -63,21 +76,31 @@ const PRESETS = ['動画配信', '音楽配信', 'Amazonプライム', 'YouTube 
 const KEY = 'sakutto-subs-v1';
 let subs = [];
 try { subs = JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { subs = []; }
+// 保存した内容が壊れていても動くように、形を整える
+if (!Array.isArray(subs)) subs = [];
+const okPrice = v => (typeof v === 'number' && isFinite(v)) || (typeof v === 'string' && v.trim() !== '' && isFinite(Number(v)));
+subs = subs.filter(x => x && typeof x === 'object' && !Array.isArray(x)).map(x => ({ name: typeof x.name === 'string' ? x.name : '', price: okPrice(x.price) ? Number(x.price) : '', on: x.on !== false }));
 const yen = v => Math.round(v).toLocaleString() + '円';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function save() { try { localStorage.setItem(KEY, JSON.stringify(subs)); } catch (e) {} }
+// マイナスの金額は0円、1億円を超える金額は計算に入れない
+const MAX = 1e8;
+const price = s => { const v = Number(s.price) || 0; return v < 0 || v > MAX ? 0 : v; };
 function total() {
-  const on = subs.filter(s => s.on).reduce((a, s) => a + (Number(s.price) || 0), 0);
-  const off = subs.filter(s => !s.on).reduce((a, s) => a + (Number(s.price) || 0), 0);
-  $('m').textContent = yen(on); $('y').textContent = yen(on * 12); $('y10').textContent = yen(on * 120);
-  $('save').textContent = yen(off * 12);
+  const on = subs.filter(s => s.on).reduce((a, s) => a + price(s), 0);
+  const off = subs.filter(s => !s.on).reduce((a, s) => a + price(s), 0);
+  $('note').textContent = (subs.some(s => Number(s.price) < 0) ? '※ マイナスの金額は0円として計算しています。' : '') + (subs.some(s => Number(s.price) > MAX) ? '※ 1億円を超える金額は計算に入れていません。' : '');
+  // 毎月の合計を先に円単位にしてから12倍する（「毎月」と「1年」の数字がずれないように）
+  const m = Math.round(on), mo = Math.round(off);
+  $('m').textContent = yen(m); $('y').textContent = yen(m * 12); $('y10').textContent = yen(m * 120);
+  $('save').textContent = yen(mo * 12);
   save();
 }
 function render() {
   $('subs').innerHTML = subs.map((s, i) => `<div class="sub ${s.on ? '' : 'off'}" data-i="${i}">
     <input type="checkbox" ${s.on ? 'checked' : ''} data-k="on" aria-label="契約中">
     <input type="text" value="${esc(s.name)}" data-k="name" placeholder="サービス名">
-    <input type="number" value="${s.price ?? ''}" data-k="price" placeholder="月額" inputmode="numeric" min="0">
+    <input type="number" value="${esc(s.price ?? '')}" data-k="price" placeholder="月額" inputmode="numeric" min="0">
     <button class="del" data-k="del" aria-label="削除">✕</button></div>`).join('');
   total();
 }
