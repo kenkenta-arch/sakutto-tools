@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大さじ・小さじ・mL変換｜料理の計量を一発換算、〇人分の分量計算も | サクッと便利ツール</title>
+<meta name="description" content="大さじ・小さじ・mL・計量カップ・合をまとめて変換。「大さじ2/3は小さじいくつ？」「25mLは大さじと小さじでどう量る？」が一目でわかります。2人分のレシピを3人分にするなど、人数に合わせた分量の計算も。「1と1/2」のような分数もそのまま入力できます。">
+<link rel="stylesheet" href="../../style.css">
+<style>
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#amount { font-size: 1.15rem; }
+.combo { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--accent-soft); }
+.combo b { font-size: 1.25rem; display: block; margin-top: 2px; }
+.combo small { color: var(--muted); }
+.result .num { overflow-wrap: anywhere; }
+.result .num small { font-size: 0.6em; font-weight: 600; margin-left: 2px; }
+.scale { margin-top: 18px; border-top: 1px dashed var(--border); padding-top: 4px; }
+.scale .row2 { align-items: end; }
+.warn { color: #b3261e; font-weight: 600; }
+@media (prefers-color-scheme: dark) { .warn { color: #ff8a80; } }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th, td { border-bottom: 1px solid var(--border); padding: 8px 4px; text-align: left; }
+th { color: var(--muted); font-weight: 600; font-size: 0.8rem; }
+.related { padding-left: 1.2em; }
+.related li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<header><a class="logo" href="../../">🧰 サクッと便利ツール</a></header>
+<main>
+  <h1>大さじ・小さじ・mL変換</h1>
+  <p class="lead">料理の計量を、大さじ・小さじ・mL・計量カップ・合にまとめて変換します。人数に合わせて分量を増やす・減らす計算もできます。</p>
+
+  <div class="card">
+    <div class="row2">
+      <div><label for="amount">量</label><input type="text" id="amount" value="2/3" inputmode="decimal" autocomplete="off" placeholder="例：1と1/2"></div>
+      <div><label for="unit">単位</label>
+        <select id="unit">
+          <option value="15" selected>大さじ</option>
+          <option value="5">小さじ</option>
+          <option value="1">mL（cc）</option>
+          <option value="200">計量カップ</option>
+          <option value="180">合（米の計量カップ）</option>
+        </select></div>
+    </div>
+
+    <div class="scale">
+      <label>人数に合わせる（そのままなら同じ数に）</label>
+      <div class="row2">
+        <div><label for="from" style="font-weight:400;margin-top:0">レシピの人数</label><input type="number" id="from" value="2" min="1" inputmode="numeric"></div>
+        <div><label for="to" style="font-weight:400;margin-top:0">作る人数</label><input type="number" id="to" value="2" min="1" inputmode="numeric"></div>
+      </div>
+    </div>
+
+    <p class="warn" id="err" hidden></p>
+    <div id="out">
+      <div class="combo" id="combo"></div>
+      <div class="result">
+        <div><span class="num" id="r15">-</span><span class="lbl">大さじ（15mL）</span></div>
+        <div><span class="num" id="r5">-</span><span class="lbl">小さじ（5mL）</span></div>
+        <div><span class="num" id="r1">-</span><span class="lbl">mL（cc）</span></div>
+        <div><span class="num" id="r200">-</span><span class="lbl">計量カップ（200mL）</span></div>
+        <div><span class="num" id="r180">-</span><span class="lbl">合（180mL）</span></div>
+      </div>
+    </div>
+    <p>👉 みんなで材料を買ったときは、材料費の分け方を → <a href="../warikan/">割り勘計算</a></p>
+  </div>
+
+  <div class="ad-slot"><!-- AD_SLOT --></div>
+
+  <h2>使い方</h2>
+  <p>量と単位を入れると、大さじ・小さじ・mL・計量カップ・合のすべてに変換して並べます。いちばん上の「計り方」には、手元の大さじと小さじで量る組み合わせ（例：25mL → 大さじ1と小さじ2）が出ます。</p>
+  <p>量は「1.5」のほかに「1/2」「1と1/2」「2 1/3」のような分数でも入れられます。全角の数字でも大丈夫です。</p>
+  <p>例：2人分のレシピに「しょうゆ 大さじ2/3」とあり、3人分作りたいときは、量に「2/3」、単位に「大さじ」、人数を「2」と「3」にします。「大さじ1（＝15mL）」と出るので、大さじ1杯で量れます。</p>
+
+  <h2>計量の早見表</h2>
+  <table>
+    <thead><tr><th>計量の道具</th><th>mL（cc）</th><th>ほかの単位では</th></tr></thead>
+    <tbody>
+      <tr><td>小さじ1</td><td>5mL</td><td>大さじ1/3</td></tr>
+      <tr><td>大さじ1</td><td>15mL</td><td>小さじ3</td></tr>
+      <tr><td>計量カップ1</td><td>200mL</td><td>大さじ13と小さじ1（＝大さじ13と1/3）</td></tr>
+      <tr><td>米の計量カップ1（1合）</td><td>180mL</td><td>大さじ12</td></tr>
+    </tbody>
+  </table>
+
+  <h2>よくある質問</h2>
+  <p><strong>Q. 大さじ1は何グラムですか？</strong><br>材料によって重さが違うため、このツールでは体積（mL）だけを変換します。例えば水なら大さじ1でおよそ15gですが、油や砂糖、粉は水とは重さが違います。グラムで書かれたレシピは、はかりで量るのが確実です。</p>
+  <p><strong>Q. 「小さじ1/4」のような細かい量はどう量りますか？</strong><br>「計り方」は、小さじ1/4（約1.25mL）きざみで組み合わせを出します。きざみに合わないときは「約」をつけて、いちばん近い量を表示します。小さじ1/4がない場合は、小さじ1/2の半分くらいを目安にしてください。</p>
+  <p><strong>Q. 「カップ1」はお米のカップと同じですか？</strong><br>違います。料理の計量カップは200mL、お米を量るカップ（1合）は180mLです。レシピの「カップ」はふつう200mLの計量カップのことです。</p>
+  <p><strong>Q. 人数を増やすとき、塩や調味料もそのまま増やしていいですか？</strong><br>このツールは、人数の比率でそのまま計算します。調味料は、作る量が増えるほど少なめでちょうどよくなることもあるので、味見をしながら加減してください。</p>
+  <p><strong>Q. 入力した内容はどこかに送られますか？</strong><br>いいえ。計算はすべてお使いのブラウザの中で行い、どこにも送信しません。</p>
+
+  <h2>関連ツール</h2>
+  <ul class="related">
+    <li><a href="../warikan/">割り勘計算</a>：材料費をみんなで分ける</li>
+    <li><a href="../date-calc/">日付計算</a>：作り置きの日数や、〇日後の日付を数える</li>
+    <li><a href="../moji-count/">文字数カウント</a>：レシピのメモやSNSの投稿の文字数を数える</li>
+  </ul>
+</main>
+<footer><a href="../../">ほかのツールを見る</a> · <a href="../../privacy.html">プライバシーポリシー</a> · © サクッと便利ツール</footer>
+<script>
+const $ = id => document.getElementById(id);
+const UNITS = [15, 5, 1, 200, 180];
+
+// 「1と1/2」「2 1/3」「1/2」「1.5」「１．５」を数にする。読めなければ NaN
+function parseAmount(raw) {
+  const s = raw.normalize('NFKC').trim().replace(/[⁄∕]/g, '/').replace(/\s*と\s*/g, 'と').replace(/\s+/g, ' ');
+  if (!s) return NaN;
+  let m = s.match(/^(\d*\.?\d+)$/);
+  if (m) return Number(m[1]);
+  m = s.match(/^(\d+)\/(\d+)$/);
+  if (m) return Number(m[2]) ? Number(m[1]) / Number(m[2]) : NaN;
+  m = s.match(/^(\d+)(?:と| )(\d+)\/(\d+)$/);
+  if (m) return Number(m[3]) ? Number(m[1]) + Number(m[2]) / Number(m[3]) : NaN;
+  return NaN;
+}
+// 数の見せ方：きりのよい分数（1/2・1/3・2/3・1/4・3/4）に近ければ分数も添える
+function nice(v) {
+  if (v >= 1e6) return { text: Math.round(v).toLocaleString(), exact: Number.isInteger(v) };
+  if (v < 0.005) return { text: '0.01未満', exact: true };
+  const r = Math.round(v * 100) / 100;
+  const whole = Math.floor(v + 1e-9), frac = v - whole;
+  const F = [[1 / 4, '1/4'], [1 / 3, '1/3'], [1 / 2, '1/2'], [2 / 3, '2/3'], [3 / 4, '3/4']];
+  for (const [f, t] of F) if (Math.abs(frac - f) < 0.005) return { text: whole ? `${whole.toLocaleString()}と${t}` : t, exact: Math.abs(frac - f) < 1e-9 };
+  if (Math.abs(v - Math.round(v)) < 0.005) return { text: Math.round(v).toLocaleString(), exact: Math.abs(v - Math.round(v)) < 1e-9 };
+  return { text: r.toLocaleString(undefined, { maximumFractionDigits: 2 }), exact: Math.abs(r - v) < 1e-9 };
+}
+const show = v => { const n = nice(v); return typeof n === 'string' ? n : (n.exact ? n.text : '約' + n.text); };
+
+// 大さじと小さじ（1/4きざみ）で量る組み合わせ
+function combo(ml) {
+  const q = Math.round(ml / 1.25); // 小さじ1/4 の数
+  const approx = Math.abs(q * 1.25 - ml) > 1e-9;
+  if (q === 0) return { text: '小さじ1/4より少ない量です', approx: true, small: true };
+  const tb = Math.floor(q / 12), r = q % 12; // 大さじ1 = 小さじ1/4 × 12
+  const tspW = Math.floor(r / 4), tspF = ['', '1/4', '1/2', '3/4'][r % 4];
+  const tsp = r ? (tspW ? (tspF ? `${tspW}と${tspF}` : `${tspW}`) : tspF) : '';
+  const parts = [];
+  if (tb) parts.push(`大さじ${tb.toLocaleString()}`);
+  if (tsp) parts.push(`小さじ${tsp}`);
+  return { text: parts.join('と'), approx };
+}
+
+function update() {
+  const a = parseAmount($('amount').value), unit = Number($('unit').value);
+  const from = Number($('from').value), to = Number($('to').value);
+  const err = /^\s*[-−ー－]/.test($('amount').value) ? '量は0より大きい数で入れてください。' : isNaN(a) ? '量は「1.5」「1/2」「1と1/2」のように入れてください。' : a <= 0 ? '量は0より大きい数で入れてください。' : a > 1e6 ? '量は100万までにしてください。'
+    : !(from > 0 && to > 0) ? '人数は0より大きい数で入れてください（変えないときは同じ数）。' : from > 1000 || to > 1000 ? '人数は1000人分までにしてください。' : '';
+  $('err').hidden = !err; $('err').textContent = err; $('out').hidden = !!err;
+  if (err) return;
+  const ratio = to / from, ml = a * unit * ratio;
+  // mL は分数でなく小数で表示する
+  const mlText = v => { const r = Math.round(v * 100) / 100; return (Math.abs(r - v) > 1e-9 ? '約' : '') + r.toLocaleString(undefined, { maximumFractionDigits: 2 }); };
+  UNITS.forEach(u => {
+    if (u === 1) { const t = mlText(ml); $('r1').innerHTML = t.startsWith('約') ? '<small>約</small>' + t.slice(1) : t; return; }
+    const n = nice(ml / u), t = typeof n === 'string' ? n : n.text;
+    $('r' + u).innerHTML = (!n.exact ? '<small>約</small>' : '') + t;
+  });
+  const c = combo(ml);
+  const rr = Math.round(ratio * 100) / 100;
+  const head = ratio !== 1 ? `${from}人分 → ${to}人分（×${Math.abs(rr - ratio) > 1e-9 ? '約' : ''}${rr}）` : '計り方';
+  $('combo').innerHTML = `<small>${head}</small><b>${c.small ? c.text : (c.approx ? '約 ' : '') + c.text}</b><small>＝ ${mlText(ml)}mL${c.approx && !c.small ? '（小さじ1/4きざみで近い量）' : ''}</small>`;
+}
+['amount', 'unit', 'from', 'to'].forEach(id => $(id).addEventListener('input', update));
+update();
+</script>
+</body>
+</html>
